@@ -1,0 +1,21 @@
+{
+  "name": "smarttable-mascara",
+  "version": "1.0.0",
+  "description": "University Department Timetable Generator - Mascara",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "dz.univ.mascara.smarttable",
+    "productName": "Smarttable Mascara",
+    "win": {
+      "target": ["nsis", "portable"]
+    }
+  }
+}

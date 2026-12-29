@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smarttable — مولّد استعمالات الزمن الجامعية</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --primary: #0f4c81;
+      --primary-ink: #ffffff;
+      --accent: #0d9488;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --ok-bg: #ecfdf5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header.app-bar {
+      background: var(--primary);
+      color: var(--primary-ink);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header.app-bar h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select, input[type="text"], input[type="number"], textarea {
+      font: inherit;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    button {
+      cursor: pointer;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    main {
+      max-width: 1380px;
+      margin: 18px auto;
+      padding: 0 14px 36px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .official-sheet {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .official-header {
+      display: grid;
+      grid-template-columns: 96px 1fr 96px;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .logo-slot {
+      width: 96px;
+      height: 76px;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #f8fafc;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .logo-slot img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .header-center {
+      text-align: center;
+      white-space: pre-line;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .official-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      white-space: pre-line;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 7px 8px;
+      vertical-align: top;
+      text-align: center;
+    }
+
+    th {
+      background: #e2e8f0;
+      font-weight: 700;
+    }
+
+    .slot-box {
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      padding: 5px 6px;
+      margin: 4px 0;
+      background: #f8fafc;
+      text-align: start;
+      cursor: grab;
+    }
+
+    .slot-box.conflict {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .status-bar {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      background: var(--ok-bg);
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-bar.warn {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    @media print {
+      header.app-bar, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      main { max-width: 100%; margin: 0; padding: 0; }
+      .panel { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <h1 id="appTitle">Smarttable — مولّد استعمالات الزمن الجامعية</h1>
+    <div class="toolbar">
+      <select id="langSelect" aria-label="Language">
+        <option value="ar">العربية (RTL)</option>
+        <option value="fr">Français (LTR)</option>
+        <option value="en">English (LTR)</option>
+      </select>
+      <button type="button" class="primary" id="btnAutoGenerate">توليد تلقائي</button>
+      <button type="button" id="btnExportExcel">تصدير Excel</button>
+      <button type="button" id="btnExportWord">تصدير Word</button>
+      <button type="button" id="btnPrintPdf">طباعة / PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs no-print">
+      <button type="button" class="tab-btn active" data-tab="timetable" id="tabTimetable">الجدول الكلي</button>
+      <button type="button" class="tab-btn" data-tab="professor" id="tabProfessor">الاستعمال الفردي للأستاذ</button>
+      <button type="button" class="tab-btn" data-tab="data" id="tabData">إدارة البيانات والاستيراد</button>
+      <button type="button" class="tab-btn" data-tab="branding" id="tabBranding">الترويسة والشعار والتذييل</button>
+    </div>
+
+    <div id="statusBox" class="status-bar"></div>
+
+    <!-- 1. الجدول الكلي -->
+    <section id="panel-timetable" class="panel active">
+      <div class="official-sheet">
+        <div class="official-header">
+          <div class="logo-slot" id="logoRightBox">Logo</div>
+          <div class="header-center" id="headerTextView"></div>
+          <div class="logo-slot" id="logoLeftBox">Logo</div>
+        </div>
+        <div class="actions-row no-print">
+          <label style="margin:0;display:flex;align-items:center;gap:6px;">
+            <span id="lblFilterLevel">المستوى:</span>
+            <select id="filterLevel"></select>
+          </label>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;">
+            <span id="lblFilterDay">اليوم:</span>
+            <select id="filterDay"></select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table id="masterTable"></table>
+        </div>
+        <div class="official-footer" id="footerTextView"></div>
+      </div>
+    </section>
+
+    <!-- 2. الاستعمال الفردي الموحّد للأستاذ -->
+    <section id="panel-professor" class="panel">
+      <div class="actions-row no-print">
+        <label style="margin:0;display:flex;align-items:center;gap:6px;">
+          <span id="lblSelectProf">الأستاذ:</span>
+          <select id="profSelect"></select>
+        </label>
+        <button type="button" class="primary" id="btnExportProfExcel">تصدير جدول الأستاذ Excel</button>
+        <button type="button" id="btnExportProfWord">تصدير جدول الأستاذ Word</button>
+        <button type="button" id="btnPrintProfPdf">طباعة جدول الأستاذ PDF</button>
+      </div>
+      <div class="official-sheet" id="profSheet">
+        <div class="official-header">
+          <div class="logo-slot" id="profLogoRight">Logo</div>
+          <div class="header-center" id="profHeaderView"></div>
+          <div class="logo-slot" id="profLogoLeft">Logo</div>
+        </div>
+        <h2 id="profTitleHeading" style="margin:6px 0 12px;text-align:center;font-size:1.1rem;"></h2>
+        <div class="table-wrap">
+          <table id="profTable"></table>
+        </div>
+        <div class="official-footer" id="profFooterView"></div>
+      </div>
+    </section>
+
+    <!-- 3. إدارة البيانات والاستيراد -->
+    <section id="panel-data" class="panel">
+      <div class="grid-4 no-print">
+        <div>
+          <label id="lblImportFile">استيراد ملف Excel / CSV</label>
+          <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv" />
+        </div>
+        <div>
+          <label id="lblResetDemo">النموذج التجريبي</label>
+          <button type="button" id="btnResetDemo">استعادة بيانات جامعة معسكر</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3 id="hCourses">المقاييس والأساتذة والقاعات</h3>
+          <div class="actions-row no-print">
+            <input type="text" id="newLevel" placeholder="المستوى (مثال: L3 الإعلام)" />
+            <input type="text" id="newCourse" placeholder="المقياس (مثال: تحليل المحتوى)" />
+            <input type="text" id="newProf" placeholder="الأستاذ (مثال: أ.د بن سولة نورالدين)" />
+            <input type="text" id="newRoom" placeholder="القاعة (مثال: مدرج 01)" />
+            <select id="newType">
+              <option value="Cours">Cours</option>
+              <option value="TD">TD</option>
+              <option value="TP">TP</option>
+            </select>
+            <button type="button" class="primary" id="btnAddCourse">إضافة حصة</button>
+          </div>
+          <div class="table-wrap">
+            <table id="coursesTable"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. الترويسة والشعار والتذييل -->
+    <section id="panel-branding" class="panel">
+      <div class="grid-2">
+        <div>
+          <label id="lblHeaderInput">الترويسة (En-tête - في المنتصف)</label>
+          <textarea id="headerInput" rows="4"></textarea>
+        </div>
+        <div>
+          <label id="lblFooterInput">التذييل (Pied de page)</label>
+          <textarea id="footerInput" rows="3"></textarea>
+          <label style="margin-top:8px;" id="lblFooterAlign">محاذاة التذييل</label>
+          <select id="footerAlignInput">
+            <option value="right">يمين (Droite / Right)</option>
+            <option value="center">وسط (Centre / Center)</option>
+            <option value="left">يسار (Gauche / Left)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label id="lblLogoInput">الشعار المؤسسي (يُعرض يميناً ويساراً)</label>
+          <input type="file" id="logoFileInput" accept="image/*" />
+        </div>
+        <div class="actions-row" style="align-items:flex-end;">
+          <button type="button" class="primary" id="btnSaveBranding">حفظ الإعدادات</button>
+          <button type="button" class="danger" id="btnClearLogo">إزالة الشعار</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "smarttable_mascara_v1";
+
+    const I18N = {
+      ar: {
+        title: "Smarttable — مولّد استعمالات الزمن الجامعية",
+        autoGen: "توليد تلقائي",
+        expExcel: "تصدير Excel",
+        expWord: "تصدير Word",
+        printPdf: "طباعة / PDF",
+        tabTimetable: "الجدول الكلي",
+        tabProfessor: "الاستعمال الفردي للأستاذ",
+        tabData: "إدارة البيانات والاستيراد",
+        tabBranding: "الترويسة والشعار والتذييل",
+        all: "الكل",
+        days: ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس"],
+        slots: ["08:00 - 09:30", "09:40 - 11:10", "11:20 - 12:50", "13:00 - 14:30", "14:40 - 16:10"],
+        profHeadingPrefix: "استعمال الزمن الفردي للأستاذ: ",
+        conflictMsg: "تنبيه: توجد تعارضات في الجدول (نفس الأستاذ أو القاعة في نفس التوقيت).",
+        okMsg: "الجدول جاهز وخالٍ من التعارضات.",
+        savedMsg: "تم حفظ إعدادات الترويسة والشعار والتذييل.",
+        importedMsg: "تم استيراد البيانات وإعادة توليد الجدول.",
+        noSheetJs: "مكتبة Excel غير متاحة حالياً؛ تم التصدير بصيغة CSV/HTML."
+      },
+      fr: {
+        title: "Smarttable — Générateur d'Emplois du Temps Universitaires",
+        autoGen: "Génération auto",
+        expExcel: "Exporter Excel",
+        expWord: "Exporter Word",
+        printPdf: "Imprimer / PDF",
+        tabTimetable: "Emploi global",
+        tabProfessor: "Emploi individuel enseignant",
+        tabData: "Données & Import",
+        tabBranding: "En-tête, Logos & Pied",
+        all: "Tous",
+        days: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi"],
+        slots: ["08:00 - 09:30", "09:40 - 11:10", "11:20 - 12:50", "13:00 - 14:30", "14:40 - 16:10"],
+        profHeadingPrefix: "Emploi du temps individuel — Enseignant : ",
+        conflictMsg: "Attention : des conflits ont été détectés (même enseignant ou salle).",
+        okMsg: "Emploi du temps prêt sans conflit.",
+        savedMsg: "Paramètres d'en-tête, logo et pied enregistrés.",
+        importedMsg: "Données importées et emploi régénéré.",
+        noSheetJs: "Bibliothèque Excel indisponible ; export CSV/HTML effectué."
+      },
+      en: {
+        title: "Smarttable — University Timetable Generator",
+        autoGen: "Auto Generate",
+        expExcel: "Export Excel",
+        expWord: "Export Word",
+        printPdf: "Print / PDF",
+        tabTimetable: "Master Timetable",
+        tabProfessor: "Individual Professor Schedule",
+        tabData: "Data & Import",
+        tabBranding: "Header, Logos & Footer",
+        all: "All",
+        days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
+        slots: ["08:00 - 09:30", "09:40 - 11:10", "11:20 - 12:50", "13:00 - 14:30", "14:40 - 16:10"],
+        profHeadingPrefix: "Individual Timetable — Professor: ",
+        conflictMsg: "Warning: conflicts detected (same professor or room in same slot).",
+        okMsg: "Timetable ready with no conflicts.",
+        savedMsg: "Header, logo, and footer settings saved.",
+        importedMsg: "Data imported and timetable regenerated.",
+        noSheetJs: "Excel library unavailable; exported as CSV/HTML."
+      }
+    };
+
+    const DEMO_STATE = {
+      lang: "ar",
+      headerText: "جامعة معسكر — كلية العلوم الإنسانية والاجتماعية\nقسم علوم الإعلام والاتصال\nالسنة الجامعية 2026 / 2027",
+      footerText: "الإدارة البيداغوجية — قسم علوم الإعلام والاتصال (جامعة معسكر)",
+      footerAlign: "center",
+      logoDataUrl: "",
+      courses: [
+        { id: "c1", level: "L3 الإعلام", module: "تحليل المحتوى", type: "Cours", professor: "أ.د بن سولة نورالدين", room: "مدرج 01" },
+        { id: "c2", level: "L3 الإعلام", module: "تحليل المحتوى", type: "TD", professor: "أ.د بن سولة نورالدين", room: "قاعة 04" },
+        { id: "c3", level: "M1 اتصال", module: "البحث الوثائقي", type: "Cours", professor: "أ.د بن سولة نورالدين", room: "مدرج 02" },
+        { id: "c4", level: "L2 الإعلام", module: "العلاقات العامة", type: "Cours", professor: "د. منصوري كريم", room: "مدرج 01" },
+        { id: "c5", level: "L2 الإعلام", module: "العلاقات العامة", type: "TD", professor: "د. منصوري كريم", room: "قاعة 02" },
+        { id: "c6", level: "M2 اتصال", module: "الاتصال داخل القيادة", type: "Cours", professor: "أ.د حدادي سميرة", room: "قاعة 05" },
+        { id: "c7", level: "L1 جذع مشترك", module: "مجتمع المعلومات", type: "Cours", professor: "د. بوعلام يوسف", room: "مدرج 03" },
+        { id: "c8", level: "L1 جذع مشترك", module: "حوكمة وأخلاقيات المهنة", type: "TP", professor: "د. بوعلام يوسف", room: "مخبر 01" }
+      ],
+      schedule: []
+    };
+
+    let state = loadState();
+    let draggedCourseId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEMO_STATE);
+        return Object.assign(structuredClone(DEMO_STATE), JSON.parse(raw));
+      } catch {
+        return structuredClone(DEMO_STATE);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key];
+    }
+
+    function applyDirectionAndLabels() {
+      const isAr = state.lang === "ar";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = isAr ? "rtl" : "ltr";
+      document.getElementById("langSelect").value = state.lang;
+      document.getElementById("appTitle").textContent = t("title");
+      document.getElementById("btnAutoGenerate").textContent = t("autoGen");
+      document.getElementById("btnExportExcel").textContent = t("expExcel");
+      document.getElementById("btnExportWord").textContent = t("expWord");
+      document.getElementById("btnPrintPdf").textContent = t("printPdf");
+      document.getElementById("tabTimetable").textContent = t("tabTimetable");
+      document.getElementById("tabProfessor").textContent = t("tabProfessor");
+      document.getElementById("tabData").textContent = t("tabData");
+      document.getElementById("tabBranding").textContent = t("tabBranding");
+    }
+
+    function renderBranding() {
+      const headerTxt = state.headerText || "";
+      const footerTxt = state.footerText || "";
+      const align = state.footerAlign || "center";
+
+      ["headerTextView", "profHeaderView"].forEach(id => {
+        document.getElementById(id).textContent = headerTxt;
+      });
+      ["footerTextView", "profFooterView"].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = footerTxt;
+        el.style.textAlign = align;
+      });
+
+      const boxes = ["logoRightBox", "logoLeftBox", "profLogoRight", "profLogoLeft"];
+      boxes.forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = state.logoDataUrl
+          ? `<img src="${state.logoDataUrl}" alt="Logo" />`
+          : "Logo";
+      });
+
+      document.getElementById("headerInput").value = headerTxt;
+      document.getElementById("footerInput").value = footerTxt;
+      document.getElementById("footerAlignInput").value = align;
+    }
+
+    function autoGenerate() {
+      const days = I18N.ar.days;
+      const slots = I18N.ar.slots;
+      const usedProf = new Set();
+      const usedRoom = new Set();
+      const usedLevelSlot = new Set();
+      const generated = [];
+
+      state.courses.forEach((course, idx) => {
+        let placed = false;
+        for (let d = 0; d < days.length && !placed; d++) {
+          for (let s = 0; s < slots.length && !placed; s++) {
+            const kLevel = `${days[d]}|${slots[s]}|${course.level}`;
+            const kProf = `${days[d]}|${slots[s]}|${course.professor}`;
+            const kRoom = `${days[d]}|${slots[s]}|${course.room}`;
+            if (!usedLevelSlot.has(kLevel) && !usedProf.has(kProf) && !usedRoom.has(kRoom)) {
+              usedLevelSlot.add(kLevel);
+              usedProf.add(kProf);
+              usedRoom.add(kRoom);
+              generated.push({ dayIdx: d, slotIdx: s, courseId: course.id });
+              placed = true;
+            }
+          }
+        }
+        if (!placed) {
+          generated.push({ dayIdx: idx % days.length, slotIdx: idx % slots.length, courseId: course.id });
+        }
+      });
+
+      state.schedule = generated;
+      saveState();
+      renderAll();
+    }
+
+    function detectConflicts() {
+      const mapProf = new Map();
+      const mapRoom = new Map();
+      const conflictIds = new Set();
+
+      state.schedule.forEach(item => {
+        const c = state.courses.find(x => x.id === item.courseId);
+        if (!c) return;
+        const keyP = `${item.dayIdx}-${item.slotIdx}-P-${c.professor}`;
+        const keyR = `${item.dayIdx}-${item.slotIdx}-R-${c.room}`;
+        if (mapProf.has(keyP)) {
+          conflictIds.add(item.courseId);
+          conflictIds.add(mapProf.get(keyP));
+        } else {
+          mapProf.set(keyP, item.courseId);
+        }
+        if (mapRoom.has(keyR)) {
+          conflictIds.add(item.courseId);
+          conflictIds.add(mapRoom.get(keyR));
+        } else {
+          mapRoom.set(keyR, item.courseId);
+        }
+      });
+      return conflictIds;
+    }
+
+    function renderFilters() {
+      const levels = [...new Set(state.courses.map(c => c.level))];
+      const filterLevel = document.getElementById("filterLevel");
+      const prevLevel = filterLevel.value;
+      filterLevel.innerHTML = `<option value="__ALL__">${t("all")}</option>` +
+        levels.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+      if (levels.includes(prevLevel)) filterLevel.value = prevLevel;
+
+      const filterDay = document.getElementById("filterDay");
+      const prevDay = filterDay.value;
+      filterDay.innerHTML = `<option value="__ALL__">${t("all")}</option>` +
+        t("days").map((d, i) => `<option value="${i}">${esc(d)}</option>`).join("");
+      if (prevDay !== "") filterDay.value = prevDay;
+
+      const profs = [...new Set(state.courses.map(c => c.professor))];
+      const profSelect = document.getElementById("profSelect");
+      const prevProf = profSelect.value;
+      profSelect.innerHTML = profs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+      if (profs.includes(prevProf)) profSelect.value = prevProf;
+    }
+
+    function renderMasterTable() {
+      const conflicts = detectConflicts();
+      const statusBox = document.getElementById("statusBox");
+      if (conflicts.size > 0) {
+        statusBox.className = "status-bar warn";
+        statusBox.textContent = t("conflictMsg");
+      } else {
+        statusBox.className = "status-bar";
+        statusBox.textContent = t("okMsg");
+      }
+
+      const selectedLevel = document.getElementById("filterLevel").value || "__ALL__";
+      const selectedDay = document.getElementById("filterDay").value || "__ALL__";
+      const days = t("days");
+      const slots = t("slots");
+
+      const dayIndices = selectedDay === "__ALL__" ? days.map((_, i) => i) : [Number(selectedDay)];
+
+      let html = "<thead><tr><th>Day / Slot</th>" +
+        slots.map(s => `<th>${esc(s)}</th>`).join("") +
+        "</tr></thead><tbody>";
+
+      dayIndices.forEach(dIdx => {
+        html += `<tr><th>${esc(days[dIdx])}</th>`;
+        slots.forEach((_, sIdx) => {
+          const items = state.schedule.filter(it => {
+            if (it.dayIdx !== dIdx || it.slotIdx !== sIdx) return false;
+            const c = state.courses.find(x => x.id === it.courseId);
+            if (!c) return false;
+            return selectedLevel === "__ALL__" || c.level === selectedLevel;
+          });
+
+          const cellContent = items.map(it => {
+            const c = state.courses.find(x => x.id === it.courseId);
+            const isConf = conflicts.has(c.id) ? " conflict" : "";
+            return `<div class="slot-box${isConf}" draggable="true" data-course-id="${esc(c.id)}">
+              <div><strong>${esc(c.module)}</strong> (${esc(c.type)})</div>
+              <div>${esc(c.level)} — ${esc(c.room)}</div>
+              <div>${esc(c.professor)}</div>
+            </div>`;
+          }).join("");
+
+          html += `<td data-day="${dIdx}" data-slot="${sIdx}">${cellContent}</td>`;
+        });
+        html += "</tr>";
+      });
+
+      html += "</tbody>";
+      const table = document.getElementById("masterTable");
+      table.innerHTML = html;
+
+      table.querySelectorAll(".slot-box").forEach(el => {
+        el.addEventListener("dragstart", () => { draggedCourseId = el.dataset.courseId; });
+      });
+
+      table.querySelectorAll("td[data-day]").forEach(td => {
+        td.addEventListener("dragover", e => e.preventDefault());
+        td.addEventListener("drop", () => {
+          if (!draggedCourseId) return;
+          const dIdx = Number(td.dataset.day);
+          const sIdx = Number(td.dataset.slot);
+          const entry = state.schedule.find(x => x.courseId === draggedCourseId);
+          if (entry) {
+            entry.dayIdx = dIdx;
+            entry.slotIdx = sIdx;
+          } else {
+            state.schedule.push({ dayIdx: dIdx, slotIdx: sIdx, courseId: draggedCourseId });
+          }
+          draggedCourseId = null;
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function renderProfessorTable() {
+      const prof = document.getElementById("profSelect").value || "";
+      document.getElementById("profTitleHeading").textContent = t("profHeadingPrefix") + prof;
+
+      const days = t("days");
+      const slots = t("slots");
+
+      let html = "<thead><tr><th>Day / Slot</th>" +
+        slots.map(s => `<th>${esc(s)}</th>`).join("") +
+        "</tr></thead><tbody>";
+
+      days.forEach((dayName, dIdx) => {
+        html += `<tr><th>${esc(dayName)}</th>`;
+        slots.forEach((_, sIdx) => {
+          const matches = state.schedule
+            .filter(it => it.dayIdx === dIdx && it.slotIdx === sIdx)
+            .map(it => state.courses.find(c => c.id === it.courseId))
+            .filter(c => c && c.professor === prof);
+
+          const txt = matches.map(c =>
+            `<div><strong>${esc(c.module)}</strong> (${esc(c.type)})<br/>${esc(c.level)} — ${esc(c.room)}</div>`
+          ).join("<hr/>");
+
+          html += `<td>${txt || "-"}</td>`;
+        });
+        html += "</tr>";
+      });
+      html += "</tbody>";
+      document.getElementById("profTable").innerHTML = html;
+    }
+
+    function renderCoursesTable() {
+      let html = "<thead><tr><th>Level</th><th>Module</th><th>Type</th><th>Professor</th><th>Room</th><th>Action</th></tr></thead><tbody>";
+      state.courses.forEach(c => {
+        html += `<tr>
+          <td>${esc(c.level)}</td>
+          <td>${esc(c.module)}</td>
+          <td>${esc(c.type)}</td>
+          <td>${esc(c.professor)}</td>
+          <td>${esc(c.room)}</td>
+          <td><button type="button" class="danger" data-del="${esc(c.id)}">X</button></td>
+        </tr>`;
+      });
+      html += "</tbody>";
+      const table = document.getElementById("coursesTable");
+      table.innerHTML = html;
+      table.querySelectorAll("button[data-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.del;
+          state.courses = state.courses.filter(x => x.id !== id);
+          state.schedule = state.schedule.filter(x => x.courseId !== id);
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function exportWord(tableId, fileName, headingText) {
+      const tableEl = document.getElementById(tableId);
+      const docHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8" /></head>
+        <body dir="${document.documentElement.dir}">
+          <div style="text-align:center;font-weight:bold;">${esc(state.headerText).replace(/\n/g, "<br/>")}</div>
+          <h3 style="text-align:center;">${esc(headingText)}</h3>
+          ${tableEl.outerHTML}
+          <div style="margin-top:12px;text-align:${esc(state.footerAlign)};">${esc(state.footerText).replace(/\n/g, "<br/>")}</div>
+        </body></html>`;
+      const blob = new Blob(["\ufeff", docHtml], { type: "application/msword;charset=utf-8" });
+      downloadBlob(blob, `${sanitizeFileName(fileName)}.doc`);
+    }
+
+    function exportExcel(tableId, fileName) {
+      const tableEl = document.getElementById(tableId);
+      if (typeof XLSX !== "undefined") {
+        const wb = XLSX.utils.table_to_book(tableEl, { sheet: "Timetable" });
+        XLSX.writeFile(wb, `${sanitizeFileName(fileName)}.xlsx`);
+      } else {
+        const rows = [...tableEl.querySelectorAll("tr")].map(tr =>
+          [...tr.children].map(td => `"${td.innerText.replace(/"/g, '""')}"`).join(",")
+        );
+        const blob = new Blob(["\ufeff" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
+        downloadBlob(blob, `${sanitizeFileName(fileName)}.csv`);
+        alert(t("noSheetJs"));
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function sanitizeFileName(name) {
+      return (name || "timetable").replace(/[\\/:*?"<>|]+/g, "_").trim();
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      applyDirectionAndLabels();
+      renderBranding();
+      renderFilters();
+      renderMasterTable();
+      renderProfessorTable();
+      renderCoursesTable();
+    }
+
+    // Events
+    document.getElementById("langSelect").addEventListener("change", e => {
+      state.lang = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("btnAutoGenerate").addEventListener("click", autoGenerate);
+    document.getElementById("filterLevel").addEventListener("change", renderMasterTable);
+    document.getElementById("filterDay").addEventListener("change", renderMasterTable);
+    document.getElementById("profSelect").addEventListener("change", renderProfessorTable);
+
+    document.getElementById("btnAddCourse").addEventListener("click", () => {
+      const level = document.getElementById("newLevel").value.trim();
+      const moduleName = document.getElementById("newCourse").value.trim();
+      const professor = document.getElementById("newProf").value.trim();
+      const room = document.getElementById("newRoom").value.trim();
+      const type = document.getElementById("newType").value;
+      if (!level || !moduleName || !professor || !room) return;
+      state.courses.push({
+        id: "c_" + Date.now(),
+        level,
+        module: moduleName,
+        type,
+        professor,
+        room
+      });
+      saveState();
+      autoGenerate();
+    });
+
+    document.getElementById("btnResetDemo").addEventListener("click", () => {
+      state = structuredClone(DEMO_STATE);
+      saveState();
+      autoGenerate();
+    });
+
+    document.getElementById("logoFileInput").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.logoDataUrl = String(reader.result || "");
+        renderBranding();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnClearLogo").addEventListener("click", () => {
+      state.logoDataUrl = "";
+      saveState();
+      renderBranding();
+    });
+
+    document.getElementById("btnSaveBranding").addEventListener("click", () => {
+      state.headerText = document.getElementById("headerInput").value;
+      state.footerText = document.getElementById("footerInput").value;
+      state.footerAlign = document.getElementById("footerAlignInput").value;
+      saveState();
+      renderBranding();
+      alert(t("savedMsg"));
+    });
+
+    document.getElementById("importFileInput").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const wb = XLSX.read(reader.result, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        const imported = rows
+          .map((r, idx) => ({
+            id: "imp_" + idx + "_" + Date.now(),
+            level: String(r.level || r.Level || r["المستوى"] || "").trim(),
+            module: String(r.module || r.Module || r["المقياس"] || "").trim(),
+            type: String(r.type || r.Type || r["النوع"] || "Cours").trim(),
+            professor: String(r.professor || r.Professor || r["الأستاذ"] || "").trim(),
+            room: String(r.room || r.Room || r["القاعة"] || "").trim()
+          }))
+          .filter(x => x.level && x.module && x.professor && x.room);
+
+        if (imported.length > 0) {
+          state.courses = imported;
+          saveState();
+          autoGenerate();
+          alert(t("importedMsg"));
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById("btnExportExcel").addEventListener("click", () =>
+      exportExcel("masterTable", "Smarttable_Master_Timetable")
+    );
+    document.getElementById("btnExportWord").addEventListener("click", () =>
+      exportWord("masterTable", "Smarttable_Master_Timetable", t("tabTimetable"))
+    );
+    document.getElementById("btnPrintPdf").addEventListener("click", () => window.print());
+
+    document.getElementById("btnExportProfExcel").addEventListener("click", () => {
+      const p = document.getElementById("profSelect").value || "Professor";
+      exportExcel("profTable", `Timetable_${p}`);
+    });
+    document.getElementById("btnExportProfWord").addEventListener("click", () => {
+      const p = document.getElementById("profSelect").value || "Professor";
+      exportWord("profTable", `Timetable_${p}`, t("profHeadingPrefix") + p);
+    });
+    document.getElementById("btnPrintProfPdf").addEventListener("click", () => window.print());
+
+    // Init
+    if (!state.schedule || state.schedule.length === 0) {
+      autoGenerate();
+    } else {
+      renderAll();
+    }
+  </script>
+</body>
+</html>
